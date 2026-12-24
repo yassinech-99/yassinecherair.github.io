@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Post title | Yassine Cherair</title>
+    <meta name="description" content="One or two sentences about the post.">
+    <meta name="robots" content="noindex"> <!-- delete this line in a real post -->
+    <meta property="og:title" content="Post title | Yassine Cherair">
+    <meta property="og:description" content="One or two sentences about the post.">
+    <meta property="og:type" content="article">
+    <link rel="icon" href="../../favicon.ico">
+    <script>
+      (() => {
+        let theme;
+        try { theme = localStorage.getItem("pi:theme"); } catch {}
+        theme ||= matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <link rel="preload" href="../../fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../../css/style.css">
+    <script src="../../js/site.js" defer></script>
+  </head>
+  <body>
+    <div class="progress"></div>
+    <header class="top wrap">
+      <a href="../../">Home</a>
+      <a href="../../blog/" aria-current="page">Blog</a>
+      <button class="theme" type="button" data-theme-toggle aria-label="Switch between light and dark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
+      </button>
+    </header>
+
+    <main>
+      <article class="post">
+        <header>
+          <p class="when"><time datetime="2026-12-31">December 31, 2026</time> · 5 min read</p>
+          <h1 style="view-transition-name: post-short-name">Post title</h1>
+          <p>One or two sentences about the post.</p>
+        </header>
+
+        <h2 id="first-section">First section</h2>
+        <p>A paragraph with <strong>bold</strong>, <em>italic</em>, <code>inline code</code> and <a href="https://example.com">a link</a>.</p>
+
+        <h3 id="smaller-heading">Smaller heading</h3>
+        <ul>
+          <li>First point</li>
+          <li>Second point</li>
+        </ul>
+
+        <blockquote>
+          <p>A quote.</p>
+        </blockquote>
+
+        <!-- Inside code, write &lt; for < and &amp; for & -->
+<pre><code class="language-python">import os
+
+# comments, strings and keywords get colours
+print("hello")</code></pre>
+
+        <div class="table">
+          <table>
+            <thead>
+              <tr><th>Name</th><th>Score</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>First</td><td>0.87</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="sources">Sources: <a href="https://example.com">example.com</a></p>
+      </article>
+    </main>
+
+    <footer class="foot wrap">
+      <a href="mailto:yassinecherair@gmail.com">yassinecherair@gmail.com</a>
+      <a href="https://linkedin.com/in/yassine-cherair">LinkedIn</a>
+      <a href="https://github.com/yassinech-99">GitHub</a>
+    </footer>
+  </body>
+</html>

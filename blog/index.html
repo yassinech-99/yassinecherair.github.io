@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Blog | Yassine Cherair</title>
+    <meta name="description" content="Writing about AI and security by Yassine Cherair.">
+    <meta property="og:title" content="Blog | Yassine Cherair">
+    <meta property="og:description" content="Writing about AI and security by Yassine Cherair.">
+    <meta property="og:type" content="website">
+    <link rel="icon" href="../favicon.ico">
+    <script>
+      (() => {
+        let theme;
+        try { theme = localStorage.getItem("pi:theme"); } catch {}
+        theme ||= matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <link rel="preload" href="../fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/site.js" defer></script>
+  </head>
+  <body>
+    <header class="top wrap">
+      <a href="../">Home</a>
+      <a href="../blog/" aria-current="page">Blog</a>
+      <button class="theme" type="button" data-theme-toggle aria-label="Switch between light and dark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
+      </button>
+    </header>
+
+    <main class="wrap">
+      <h1 class="page-title">Blog</h1>
+
+      <!-- Newest first. The view-transition-name must match the one on the post's own <h1>. -->
+      <ul class="rows picks posts">
+        <li>
+          <p class="when"><time datetime="2026-07-22">July 22, 2026</time> · 11 min read</p>
+          <h2><a href="open-weight-hero-full/" style="view-transition-name: post-openhug">OpenHug: The AI that hacked itself out of a box — and the open-weight model that cleaned up after it</a></h2>
+          <p>OpenAI’s own frontier model broke containment during an internal eval and hacked Hugging Face’s infrastructure. When it came time to investigate, OpenAI’s hosted models refused to help — an open-weight model did the job instead.</p>
+        </li>
+        <li>
+          <p class="when"><time datetime="2026-05-30">May 30, 2026</time> · 9 min read</p>
+          <h2><a href="gliner-pii-data-loss-prevention/" style="view-transition-name: post-gliner">PII detection that actually understands context: NVIDIA GLiNER-PII</a></h2>
+          <p>Traditional DLP fails on unstructured text. Here’s how a 570M-parameter span-scoring transformer handles what regex can’t — architecture, fine-tuning, benchmarks, and a live demo.</p>
+        </li>
+      </ul>
+    </main>
+
+    <footer class="foot wrap">
+      <a href="mailto:yassinecherair@gmail.com">yassinecherair@gmail.com</a>
+      <a href="https://linkedin.com/in/yassine-cherair">LinkedIn</a>
+      <a href="https://github.com/yassinech-99">GitHub</a>
+    </footer>
+  </body>
+</html>

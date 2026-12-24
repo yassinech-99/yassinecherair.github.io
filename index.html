@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Yassine Cherair</title>
+    <meta name="description" content="Software engineer across security, cloud, automation and AI.">
+    <meta property="og:title" content="Yassine Cherair">
+    <meta property="og:description" content="Software engineer across security, cloud, automation and AI.">
+    <meta property="og:type" content="website">
+    <link rel="icon" href="favicon.ico">
+    <script>
+      (() => {
+        let theme;
+        try { theme = localStorage.getItem("pi:theme"); } catch {}
+        theme ||= matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/site.js" defer></script>
+    <script>
+      /* Old shared links looked like /?read=<post>. */
+      const read = new URLSearchParams(location.search).get("read");
+      if (/^[\w-]+$/.test(read || "")) location.replace(`blog/${read}/`);
+    </script>
+    <script src="js/cloud.js" defer></script>
+    <script src="js/skills.js" defer></script>
+    <script src="js/certs.js" defer></script>
+  </head>
+  <body>
+    <header class="top wrap">
+      <a href="blog/">Blog</a>
+      <button class="theme" type="button" data-theme-toggle aria-label="Switch between light and dark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
+      </button>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <canvas class="cloud" role="img" aria-label="A code window and a neural network working together inside a cloud, while shields around it block red intruders"></canvas>
+        <h1>Software engineer across security, cloud, automation and AI.</h1>
+      </section>
+
+      <section class="part">
+        <h2>Latest posts</h2>
+        <!-- The two newest posts. The view-transition-name must match the one on the post's own <h1>. -->
+        <ul class="rows picks">
+          <li>
+            <h3><a href="blog/open-weight-hero-full/" style="view-transition-name: post-openhug">OpenHug: The AI that hacked itself out of a box — and the open-weight model that cleaned up after it</a></h3>
+            <p><time datetime="2026-07-22">July 22, 2026</time> · 11 min read</p>
+          </li>
+          <li>
+            <h3><a href="blog/gliner-pii-data-loss-prevention/" style="view-transition-name: post-gliner">PII detection that actually understands context: NVIDIA GLiNER-PII</a></h3>
+            <p><time datetime="2026-05-30">May 30, 2026</time> · 9 min read</p>
+          </li>
+        </ul>
+        <p class="more"><a href="blog/">See all posts</a></p>
+      </section>
+
+      <!-- js/skills.js makes these come and go. Add or remove a skill here. -->
+      <section class="talents" aria-label="Skills">
+        <ul class="skills">
+          <li>Python</li>
+          <li>AWS</li>
+          <li>Kubernetes</li>
+          <li>OWASP LLM Top 10</li>
+          <li>LangChain</li>
+          <li>Terraform</li>
+          <li>Go</li>
+          <li>PostgreSQL</li>
+          <li>Trivy</li>
+          <li>Docker</li>
+          <li>PyTorch</li>
+          <li>Azure</li>
+          <li>SAST</li>
+          <li>FastAPI</li>
+          <li>Ansible</li>
+          <li>Hugging Face</li>
+          <li>Detection engineering</li>
+          <li>TypeScript</li>
+          <li>GCP</li>
+          <li>Neo4j</li>
+          <li>Amazon Bedrock</li>
+          <li>GitLab</li>
+          <li>OWASP Web Top 10</li>
+          <li>Bash</li>
+          <li>CrewAI</li>
+          <li>Snyk</li>
+          <li>NetBox</li>
+          <li>Google ADK</li>
+          <li>SIEM</li>
+          <li>Django</li>
+          <li>Huawei HCS</li>
+          <li>Ollama</li>
+          <li>DAST</li>
+          <li>GitHub</li>
+          <li>Supabase</li>
+          <li>RunPod</li>
+          <li>OWASP API Top 10</li>
+          <li>PowerShell</li>
+          <li>AWX</li>
+          <li>SmolAgents</li>
+          <li>SCA</li>
+          <li>GHCR</li>
+        </ul>
+      </section>
+
+      <section class="part">
+        <h2>Experience</h2>
+        <ul class="rows jobs">
+          <li>
+            <h3>Technical Product Engineer</h3>
+            <span class="when">Sep 2025 – Sep 2026</span>
+            <p>Huawei Technologies (Huawei Cloud &amp; Security)</p>
+          </li>
+          <li>
+            <h3>Generative AI Platform Engineer (Freelance)</h3>
+            <span class="when">Oct 2025 – Present</span>
+            <p>Cinématique</p>
+          </li>
+          <li>
+            <h3>Cybersecurity Solutions Engineer</h3>
+            <span class="when">Mar 2025 – Aug 2025</span>
+            <p>Soltic Algeria</p>
+          </li>
+          <li>
+            <h3>Software Engineer</h3>
+            <span class="when">Jan 2023 – Mar 2025</span>
+            <p>InfraXcode</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="part">
+        <h2>Volunteering</h2>
+        <ul class="rows jobs">
+          <li>
+            <h3>Digital Transformation &amp; Responsible AI Specialist</h3>
+            <span class="when">Aug 2026 – Present</span>
+            <p>Lean Impact Alliance</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="part">
+        <h2>Projects</h2>
+        <ul class="boxes picks">
+          <li>
+            <h3><a href="https://github.com/yassinech-99/securemcp">SecureMCP</a></h3>
+            <p>Audits MCP servers against the OWASP MCP Top 10.</p>
+            <ul class="tags"><li>TypeScript</li><li>Next.js</li><li>MCP SDK</li><li>LangGraph</li><li>NVIDIA NIM</li></ul>
+          </li>
+          <li>
+            <h3><a href="https://github.com/yassinech-99/langchain-docker">DockerSandbox</a></h3>
+            <p>Runs code from AI agents in throwaway, isolated containers.</p>
+            <ul class="tags"><li>Python</li><li>Docker</li><li>gVisor</li><li>DeepAgents</li></ul>
+          </li>
+        </ul>
+        <p class="more"><a href="https://github.com/yassinech-99?tab=repositories">More on GitHub</a></p>
+      </section>
+
+      <section class="part is-wide">
+        <h2 id="certs">Certifications</h2>
+        <!-- js/certs.js turns this list into the ring. -->
+        <ul class="certs" aria-labelledby="certs">
+          <li><div><h3>AWS Certified Solutions Architect – Professional</h3><p>Amazon Web Services</p></div></li>
+          <li><div><h3>CompTIA Security+</h3><p>CompTIA</p></div></li>
+          <li><div><h3>Certified AppSec Practitioner (CAP)</h3><p>The SecOps Group</p></div></li>
+          <li><div><h3>Certified Network Security Practitioner (CNSP)</h3><p>The SecOps Group</p></div></li>
+          <li><div><h3>Kubernetes and Cloud Native Associate (KCNA)</h3><p>CNCF / The Linux Foundation</p></div></li>
+          <li><div><h3>Certified in Cybersecurity (CC)</h3><p>ISC2</p></div></li>
+          <li><div><h3>Cisco Certified Network Associate (CCNA)</h3><p>Cisco</p></div></li>
+          <li><div><h3>Fortinet Certified Associate Cybersecurity</h3><p>Fortinet</p></div></li>
+          <li><div><h3>Sophos Central Endpoint Engineer</h3><p>Sophos</p></div></li>
+          <li><div><h3>OCI Foundations</h3><p>Oracle</p></div></li>
+          <li><div><h3>OCI Agentic AI Foundations</h3><p>Oracle</p></div></li>
+        </ul>
+        <p class="more"><a href="https://www.credly.com/users/yassine-cherair">All badges on Credly</a></p>
+      </section>
+    </main>
+
+    <footer class="foot wrap">
+      <a href="mailto:yassinecherair@gmail.com">yassinecherair@gmail.com</a>
+      <a href="https://linkedin.com/in/yassine-cherair">LinkedIn</a>
+      <a href="https://github.com/yassinech-99">GitHub</a>
+    </footer>
+  </body>
+</html>
