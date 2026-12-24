@@ -1,19 +1,6 @@
-# Hugo build output (CI builds with production baseURL — never commit)
-/public/
-
-# Hugo cache / lock
-.hugo_build.lock
-/resources/
-resources/_gen/
-
 # Dependencies
 node_modules/
 package-lock.json
-themes/hugo-noir/node_modules/
-themes/hugo-noir/package-lock.json
-
-# Theme demo (not used by this site)
-themes/hugo-noir/exampleSite/
 
 # OS
 .DS_Store
@@ -42,7 +29,7 @@ secrets.*
 # Local AI / dev notes (optional — remove line to publish CLAUDE.md)
 CLAUDE.md
 
-# Hashnode cross-post drafts (paste into Hashnode; not part of Hugo site)
+# Hashnode cross-post drafts (paste into Hashnode; not part of the site)
 /hashnode-blog/
 
 # Logs & temp

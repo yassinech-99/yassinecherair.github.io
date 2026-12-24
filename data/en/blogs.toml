@@ -1,7 +1,0 @@
-# External links on /blog/ list (not shown in terminal /blog)
-[[blogs]]
-#   title = "Post title"
-#   date = "Month DD, YYYY"
-#   link = "/blog/slug/"
-#   summary = "Short description."
-#   tags = ["tag1", "tag2"]

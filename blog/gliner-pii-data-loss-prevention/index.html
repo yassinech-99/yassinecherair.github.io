@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PII detection that actually understands context: NVIDIA GLiNER-PII | Yassine Cherair</title>
+    <meta name="description" content="Traditional DLP fails on unstructured text. Here's how a 570M-parameter span-scoring transformer handles what regex can't — architecture, fine-tuning, benchmarks, and a live demo.">
+    <meta property="og:title" content="PII detection that actually understands context: NVIDIA GLiNER-PII | Yassine Cherair">
+    <meta property="og:description" content="Traditional DLP fails on unstructured text. Here's how a 570M-parameter span-scoring transformer handles what regex can't — architecture, fine-tuning, benchmarks, and a live demo.">
+    <meta property="og:type" content="article">
+    <link rel="icon" href="../../favicon.ico">
+    <script>
+      (() => {
+        let theme;
+        try { theme = localStorage.getItem("pi:theme"); } catch {}
+        theme ||= matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <link rel="preload" href="../../fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../../css/style.css">
+    <script src="../../js/site.js" defer></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/asciinema-player@3.8.0/dist/bundle/asciinema-player.css">
+    <script src="https://cdn.jsdelivr.net/npm/asciinema-player@3.8.0/dist/bundle/asciinema-player.min.js" defer></script>
+  </head>
+  <body>
+    <div class="progress"></div>
+    <header class="top wrap">
+      <a href="../../">Home</a>
+      <a href="../../blog/" aria-current="page">Blog</a>
+      <button class="theme" type="button" data-theme-toggle aria-label="Switch between light and dark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
+      </button>
+    </header>
+
+    <main>
+      <article class="post">
+        <header>
+          <p class="when"><time datetime="2026-05-30">May 30, 2026</time> · 9 min read</p>
+          <h1 style="view-transition-name: post-gliner">PII detection that actually understands context: NVIDIA GLiNER-PII</h1>
+          <p>Traditional DLP fails on unstructured text. Here’s how a 570M-parameter span-scoring transformer handles what regex can’t — architecture, fine-tuning, benchmarks, and a live demo.</p>
+        </header>
+
+        <h2 id="the-dlp-problem-nobody-talks-about">The DLP problem nobody talks about</h2>
+        <p>Most organizations have <em>some</em> form of data loss prevention. A credit card number in an email gets flagged. An SSN in a database field triggers an alert. These work because the data is structured — there’s a known format, a known location, and often a checksum you can validate against.</p>
+        <p>The Luhn algorithm catches <code>4111 1111 1111 1111</code>. A regex like <code>\d{3}-\d{2}-\d{4}</code> catches US Social Security Numbers in clean text. A network DLP appliance doing deep packet inspection will intercept these on the wire before they leave the perimeter.</p>
+        <p>Then someone pastes a clinical note into a ticketing system:</p>
+        <blockquote>
+        <p><em>“Patient Jordan Wells, DOB 04/14/1979, was admitted for follow-up on record #MR-88421. Contact via (202) 555-0193 or j.wells@outlook.com. Insurance: Anthem BCBS, member 901-224-3311.”</em></p></blockquote>
+        <p>No field labels. No consistent formatting. Multiple entity types interleaved with prose. A regex scanner will catch the phone number and email if the patterns match, miss the medical record number (non-standard prefix), and have no idea that “Jordan Wells” is a name rather than a company, a street, or a product.</p>
+        <p>This is the gap traditional DLP was never designed to close.</p>
+
+
+        <h2 id="why-rule-based-systems-fail-at-scale">Why rule-based systems fail at scale</h2>
+        <h3 id="context-blindness">Context blindness</h3>
+        <p><code>"Call extension 4567"</code> and <code>"(555) 123-4567"</code> both match a loose phone regex. Only context — the surrounding sentence structure, the presence of an area code, the word “extension” — tells them apart. Regex has no context model.</p>
+        <p>The same problem applies to names. “Wells” is a surname, a city in Somerset, a financial institution, and a plural noun. Without understanding the sentence, a keyword list either flags everything or nothing.</p>
+        <h3 id="the-international-format-problem">The international format problem</h3>
+        <p>US SSN: <code>\d{3}-\d{2}-\d{4}</code>. French NIR: <code>[12]\d{2}(0[1-9]|1[0-2]|20)\d{2}[0-9AB]\d{3}\d{2}</code>. German Steueridentifikationsnummer: eleven digits with a specific check algorithm. UK National Insurance: <code>[A-CEGHJ-PR-TW-Z]{2}\d{6}[A-D]</code>. Each jurisdiction, each document type, each vendor data format adds a new pattern to maintain. At enterprise scale this becomes hundreds of regex rules in a config file that someone updates manually after incidents.</p>
+        <h3 id="the-false-positive-problem">The false positive problem</h3>
+        <p>High recall (catch everything) means high false positives. Security teams learn to ignore alerts. Low false positives mean tuning the rules until they miss real incidents. There is no threshold where a regex rule is both precise and complete for unstructured text — the problem isn’t the threshold, it’s that the underlying approach doesn’t model language.</p>
+        <h3 id="what-network-dlp-misses">What network DLP misses</h3>
+        <p>DLP at the wire catches exfiltration in transit. It does nothing about data already in a document repository, a support ticket, an LLM training corpus, or a code review comment. The majority of PII exposure incidents involve data at rest or data in use, not data in motion.</p>
+
+
+        <h2 id="why-llms-are-not-the-answer-either">Why LLMs are not the answer either</h2>
+        <p>GPT-4 with a prompt can extract PII from a document. In practice:</p>
+        <ul>
+        <li><strong>Non-determinism</strong>: run the same text twice and get different entity offsets. Unacceptable for audit logging.</li>
+        <li><strong>Cost at scan volume</strong>: a SIEM ingesting millions of log lines per day cannot send each one to an LLM API at $0.01/1k tokens.</li>
+        <li><strong>Data leaves your perimeter</strong>: calling an external API with the exact data you’re trying to protect is a contradiction in a HIPAA or GDPR context.</li>
+        <li><strong>Latency</strong>: a generative model processes tokens sequentially. A 512-token document takes hundreds of milliseconds. Inline scanning at ingestion speed is not viable.</li>
+        <li><strong>No structured output guarantee</strong>: the model may return entities as prose, as JSON, or hallucinate entities that aren’t in the text.</li>
+        </ul>
+        <p>The right tool is something that behaves more like a classifier than a generator — fast, deterministic, structured output, no data sent to an external service if run locally.</p>
+
+
+        <h2 id="gliner-the-architecture">GLiNER: the architecture</h2>
+        <p>GLiNER (Generalist Model for Named Entity Recognition using Bidirectional Transformer) was published in <a href="https://arxiv.org/abs/2311.08526">arxiv:2311.08526</a> by researchers from Paris-Nord University. The core idea: decouple the entity type set from the model weights.</p>
+        <p>Traditional NER models like spaCy’s <code>en_core_web_trf</code> have a fixed output layer — one neuron per entity class, trained and frozen. To add a new class you retrain. GLiNER’s output is a <strong>score for each (span, label) pair</strong>, where both the span and the label are encoded by the same transformer.</p>
+        <h3 id="how-scoring-works">How scoring works</h3>
+        <p>The model encodes the full input text with a <strong>bidirectional transformer encoder</strong> (BERT-style, not causal). This produces a contextual embedding for every token — “Wells” in <code>"patient Jordan Wells"</code> gets a different embedding than “Wells” in <code>"Wells Fargo account"</code>.</p>
+        <p>The label strings (<code>"name"</code>, <code>"account_number"</code>, <code>"swift_bic"</code>) are also passed through the same encoder as short sequences.</p>
+        <p>For each candidate text span and each label, the model computes a dot-product similarity score between the span’s pooled representation and the label’s representation. Spans where the score exceeds <code>threshold</code> are returned as entities.</p>
+        <pre><code>Input: "His account 90012234 (Swift: WFBIUS6S) was flagged at 09:42 AM."
+Labels: ["account_number", "swift_bic", "time"]
+
+→ span "90012234"   × "account_number"  → score 0.94  ✓
+→ span "WFBIUS6S"   × "swift_bic"       → score 0.97  ✓
+→ span "09:42 AM"   × "time"            → score 0.91  ✓
+</code></pre><p><strong>No text is generated.</strong> The output is purely a list of <code>{start, end, text, label, score}</code> tuples. This makes it deterministic, auditable, and fast.</p>
+        <h3 id="open-vocabulary-ner">Open-vocabulary NER</h3>
+        <p>Because the label is encoded as text at inference time, you can ask the model to find any entity type without retraining. Pass <code>"vehicle_identifier"</code> and it will look for license plates, VINs, and vehicle IDs — not because that specific string was in the training data, but because the model learned to match semantic similarity between span context and label meaning.</p>
+        <h3 id="nested-entity-detection">Nested entity detection</h3>
+        <p>With <code>flat_ner: false</code>, overlapping spans are allowed. A document containing <code>"Dr. Jordan Wells, 2901 Connecticut Ave NW, Washington DC 20008"</code> can simultaneously yield:</p>
+        <ul>
+        <li><code>name</code>: “Jordan Wells”</li>
+        <li><code>address</code>: “2901 Connecticut Ave NW, Washington DC 20008”</li>
+        <li><code>city</code>: “Washington”</li>
+        <li><code>postcode</code>: “20008”</li>
+        </ul>
+        <p>All from the same text, none conflicting.</p>
+
+
+        <h2 id="nvidia-gliner-pii-the-fine-tune">NVIDIA GLiNER-PII: the fine-tune</h2>
+        <p>NVIDIA fine-tuned the GLiNER base (<code>urchade/gliner_large-v2.1</code>) into a PII-specific model. The result is <a href="https://huggingface.co/nvidia/gliner-PII"><code>nvidia/gliner-PII</code></a>, released October 2025 on HuggingFace and served via NVIDIA NIM since March 2026.</p>
+        <h3 id="architecture">Architecture</h3>
+        <ul>
+        <li><strong>Base</strong>: <code>urchade/gliner_large-v2.1</code> / <code>knowledgator/gliner-bi-large-v1.0</code></li>
+        <li><strong>Architecture type</strong>: Transformer, bidirectional encoder</li>
+        <li><strong>Parameters</strong>: 570 million (5.7 × 10⁸)</li>
+        <li><strong>Runtime</strong>: PyTorch, GLiNER Python library</li>
+        <li><strong>Hardware</strong>: NVIDIA Ampere through Blackwell; also runs on CPU (x86_64)</li>
+        </ul>
+        <h3 id="training-data-nemotron-pii">Training data: Nemotron-PII</h3>
+        <p>Training a PII detection model on real PII is self-defeating — you’d be handling the very data you’re trying to protect. NVIDIA solved this with <a href="https://huggingface.co/datasets/nvidia/nemotron-pii"><code>nvidia/Nemotron-PII</code></a>: a fully synthetic dataset generated with NVIDIA NeMo Data Designer.</p>
+        <ul>
+        <li><strong>Size</strong>: ~100,000 records, under 1 billion tokens</li>
+        <li><strong>Method</strong>: persona-grounded generation. Personas were derived from US Census demographic distributions, not invented at random. This matters: a model trained on <code>"John Doe at 123 Main Street"</code> will miss real-world name distributions. A model trained on realistically diverse names, addresses, and identifiers generalizes to actual documents.</li>
+        <li><strong>Coverage</strong>: 50+ industries, 55+ entity types, US and international formats</li>
+        <li><strong>Labeling</strong>: automatic — spans were injected at generation time, eliminating human annotator contact with sensitive data</li>
+        </ul>
+        <h3 id="entity-categories">Entity categories</h3>
+        <p>The 55+ supported types group into six domains:</p>
+        <p><strong>Identity</strong> — <code>name</code>, <code>first_name</code>, <code>last_name</code>, <code>ssn</code>, <code>national_id</code>, <code>tax_id</code>, <code>date_of_birth</code>, <code>age</code>, <code>gender</code>, <code>employee_id</code>, <code>customer_id</code>, <code>certificate_license_number</code></p>
+        <p><strong>Financial</strong> — <code>account_number</code>, <code>credit_debit_card</code>, <code>cvv</code>, <code>pin</code>, <code>bank_routing_number</code>, <code>swift_bic</code>, <code>iban</code></p>
+        <p><strong>Medical</strong> — <code>medical_record_number</code>, <code>health_plan_beneficiary_number</code>, <code>blood_type</code>, <code>biometric_identifier</code></p>
+        <p><strong>Location</strong> — <code>address</code>, <code>street_address</code>, <code>city</code>, <code>state</code>, <code>postcode</code>, <code>country</code>, <code>latitude</code>, <code>longitude</code>, <code>coordinate</code></p>
+        <p><strong>Contact</strong> — <code>email</code>, <code>phone_number</code>, <code>fax_number</code>, <code>url</code></p>
+        <p><strong>Network / Device</strong> — <code>ipv4</code>, <code>ipv6</code>, <code>mac_address</code>, <code>api_key</code>, <code>user_name</code>, <code>password</code>, <code>http_cookie</code>, <code>device_identifier</code>, <code>vehicle_identifier</code>, <code>license_plate</code></p>
+        <p><strong>Demographic / Other</strong> — <code>occupation</code>, <code>company_name</code>, <code>language</code>, <code>education_level</code>, <code>employment_status</code>, <code>political_view</code>, <code>race_ethnicity</code>, <code>religious_belief</code>, <code>sexuality</code>, <code>date</code>, <code>date_time</code>, <code>time</code>, <code>unique_identifier</code></p>
+        <h3 id="benchmarks">Benchmarks</h3>
+        <p>Evaluated at <code>threshold=0.3</code> (strict F1 — both entity text and label must match exactly):</p>
+        <div class="table">
+        <table>
+          <thead>
+              <tr><th>Benchmark</th><th>V1</th><th>V2 (current)</th><th>Δ</th></tr>
+          </thead>
+          <tbody>
+              <tr><td>Argilla PII</td><td>0.64</td><td><strong>0.70</strong></td><td>+0.06</td></tr>
+              <tr><td>AI4Privacy</td><td>0.60</td><td><strong>0.64</strong></td><td>+0.04</td></tr>
+              <tr><td>nvidia/Nemotron-PII</td><td>0.66</td><td><strong>0.87</strong></td><td>+0.21</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p>The three evaluation sets (Argilla, AI4Privacy, Gretel PII V1/V2) use hybrid human+automated labeling — intentionally different from the synthetic training data to test real-world generalization. The +0.21 jump on the NVIDIA dataset between versions reflects both better training coverage and improved label-to-span alignment in V2.</p>
+        <p>Evaluation hardware: NVIDIA A100 (Ampere, PCIe/SXM).</p>
+
+
+        <h2 id="the-api">The API</h2>
+        <p>NVIDIA NIM exposes GLiNER-PII through an OpenAI-compatible endpoint with additional parameters:</p>
+        <pre><code class="language-python">import json
+import os
+
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://integrate.api.nvidia.com/v1",
+    api_key=os.environ["NVIDIA_API_KEY"],
+)
+
+completion = client.chat.completions.create(
+    model="nvidia/gliner-pii",
+    messages=[{
+        "role": "user",
+        "content": (
+            "Senior Systems Architect Dr. Jordan Wells lives at 2901 Connecticut Ave NW, "
+            "Washington, DC 20008. His account 90012234 (Swift: WFBIUS6S) was flagged at 09:42 AM."
+        ),
+    }],
+    extra_body={
+        "labels": [
+            "All", "name", "first_name", "last_name", "email", "phone_number", "fax_number",
+            "address", "street_address", "city", "state", "postcode", "country", "ssn",
+            "national_id", "tax_id", "certificate_license_number", "credit_debit_card", "cvv",
+            "pin", "account_number", "bank_routing_number", "swift_bic", "iban", "url",
+            "ipv4", "ipv6", "mac_address", "api_key", "user_name", "password", "http_cookie",
+            "device_identifier", "vehicle_identifier", "license_plate", "medical_record_number",
+            "health_plan_beneficiary_number", "biometric_identifier", "latitude", "longitude",
+            "coordinate", "date", "date_time", "date_of_birth", "time", "unique_identifier",
+            "customer_id", "employee_id", "age", "blood_type", "gender", "sexuality",
+            "political_view", "race_ethnicity", "religious_belief", "language",
+            "education_level", "occupation", "employment_status", "company_name",
+        ],
+        "threshold": 0.4,
+        "chunk_length": 384,
+        "overlap": 128,
+        "flat_ner": False,
+    },
+)
+
+result = json.loads(completion.choices[0].message.content)
+
+print(f"Found {result['total_entities']} entities:")
+for entity in result["entities"]:
+    print(f"  - {entity['text']} ({entity['label']}): {entity['score']}")
+
+print(f"\nTagged text:\n{result['tagged_text']}")</code></pre><p><strong><code>chunk_length</code> and <code>overlap</code></strong> matter for anything beyond a paragraph. A ten-page contract tokenizes to roughly 4,000 tokens. The model processes it as overlapping 384-token windows; the 128-token overlap prevents an entity that straddles a chunk boundary from being missed by both chunks.</p>
+        <p><strong><code>threshold</code></strong> is a business-level decision. For HIPAA audit logging you want high recall — set it low (0.3) and accept more false positives for human review. For automated inline redaction you want high precision — raise it to 0.7+ and let borderline cases pass through to a secondary review queue.</p>
+
+
+        <h2 id="demo">Demo</h2>
+        <p>The recording below shows a Python script calling <code>nvidia/gliner-pii</code> via the NIM API against a banking record with eight PII entities. Entities are printed with confidence scores and a reconstructed tagged-text output.</p>
+        <div class="cast" id="gliner-cast"></div>
+
+        <p>To run this yourself: get a <a href="https://build.nvidia.com/nvidia/gliner-pii">free NIM API key</a>, <code>pip install openai</code>, then <code>export NVIDIA_API_KEY=nvapi-...</code> (or set it in your shell profile).</p>
+
+
+        <h2 id="where-gliner-pii-fits--and-what-it-doesnt-replace">Where GLiNER-PII fits — and what it doesn’t replace</h2>
+        <p>GLiNER-PII is a detection component. It has no policy engine, no network interception layer, no storage classification system, and no alerting pipeline. What it provides is a reliable answer to: <em>“does this text contain sensitive entities, and where?”</em></p>
+        <p>Plugged into a pipeline it looks like:</p>
+        <pre><code>Document ingestion
+  → chunk (384 tokens, 128 overlap)
+  → GLiNER-PII (labels: your required categories, threshold: tuned per use case)
+  → decision: redact / tag / alert / pass
+  → audit log (entity type, offset, document ID, score — not the entity value itself)
+</code></pre><p><strong>On threshold tuning</strong>: NVIDIA evaluated the model at <code>threshold=0.3</code>. The default in the NIM API is <code>0.5</code>. Neither is universally correct. For HIPAA audit logging in healthcare, you want to catch everything — set the threshold low and route borderline detections to a human review queue. For automated inline redaction of customer support tickets, you want high precision — a false positive that redacts a legitimate part number frustrates engineers. The model is the same either way; the threshold is an operational parameter.</p>
+        <p><strong>On running it locally</strong>: the GLiNER Python library (<code>pip install gliner</code>) lets you run <code>nvidia/gliner-PII</code> entirely on your own hardware with <code>GLiNER.from_pretrained("nvidia/gliner-pii")</code>. The data never leaves your perimeter. For GDPR or HIPAA contexts this matters more than the latency difference.</p>
+        <p><strong>On human review</strong>: NVIDIA’s own model card states it directly — <em>“performance varies by domain, format, and threshold, so validation and human review are recommended for high-stakes deployments.”</em> A strict F1 of 0.70 on Argilla PII means 30% of entities in that benchmark were either missed or mislabeled. In a medical records context that is not an acceptable autonomous redaction rate; it is, however, an excellent triage signal for a human reviewer to work from.</p>
+
+        <p class="sources">Model card: <a href="https://huggingface.co/nvidia/gliner-PII">HuggingFace</a> · <a href="https://docs.api.nvidia.com/nim/reference/nvidia-gliner-pii">NVIDIA NIM</a> · GLiNER paper: <a href="https://arxiv.org/abs/2311.08526">arxiv:2311.08526</a></p>
+      </article>
+    </main>
+
+    <script>
+      addEventListener("DOMContentLoaded", () => {
+        window.AsciinemaPlayer?.create("../../casts/gliner-pii-demo.cast", document.getElementById("gliner-cast"), {
+          cols: 100,
+          rows: 32,
+          theme: "monokai",
+          loop: true,
+          fit: "width",
+          poster: "npt:5",
+          terminalFontFamily: "JetBrains Mono, ui-monospace, monospace",
+        });
+      });
+    </script>
+
+    <footer class="foot wrap">
+      <a href="mailto:yassinecherair@gmail.com">yassinecherair@gmail.com</a>
+      <a href="https://linkedin.com/in/yassine-cherair">LinkedIn</a>
+      <a href="https://github.com/yassinech-99">GitHub</a>
+    </footer>
+  </body>
+</html>
